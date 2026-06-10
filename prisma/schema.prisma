@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String      @id @default(uuid())
+  name          String
+  email         String      @unique
+  role          String      @default("member")
+  createdAt     DateTime    @default(now())
+
+  followUps     FollowUp[]
+  groups        Group[]     @relation("GroupLeader")
+  ministries    Ministry[]  @relation("MinistryLeader")
+}
+
+model Member {
+  id                  String   @id @default(uuid())
+  nom                 String
+  prenom              String
+  email               String?
+  telephone           String?
+  adresse             String?
+  dateNaissance       DateTime?
+  dateConversion      DateTime?
+  dateBapteme         DateTime?
+  dateArriveeEglise   DateTime?
+  statutSpirituel     String   @default("CONVERTI")
+  etapeEvangelisation String   @default("PREMIER_CONTACT")
+  donsSpirituels      String?
+  situationFamiliale  String?
+  notes               String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  evangelisateurId    String?
+  evangelisateur      Member?  @relation("Parrainage", fields: [evangelisateurId], references: [id])
+  filleuls            Member[] @relation("Parrainage")
+
+  groupId             String?
+  group               Group?   @relation(fields: [groupId], references: [id])
+
+  ministries          MemberMinistry[]
+  followUps           FollowUp[]
+  prayerRequests      PrayerRequest[]
+  parcoursActions     ParcoursAction[]
+}
+
+model FollowUp {
+  id              String   @id @default(uuid())
+  type            String   @default("VISITE")
+  date            DateTime
+  notes           String   @default("")
+  statut          String   @default("PLANIFIE")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  memberId        String
+  member          Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  suiviParId      String
+  suiviPar        User     @relation(fields: [suiviParId], references: [id])
+}
+
+model PrayerRequest {
+  id              String   @id @default(uuid())
+  titre           String
+  description     String   @default("")
+  categorie       String   @default("AUTRE")
+  statut          String   @default("EN_PRIERE")
+  temoignage      String?
+  dateCloture     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  memberId        String
+  member          Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+}
+
+model Group {
+  id              String   @id @default(uuid())
+  nom             String
+  description     String?
+  jourReunion     String?
+  heureReunion    String?
+  lieu            String?
+  createdAt       DateTime @default(now())
+
+  responsableId   String
+  responsable     User     @relation("GroupLeader", fields: [responsableId], references: [id])
+
+  members         Member[]
+}
+
+model Ministry {
+  id              String          @id @default(uuid())
+  nom             String
+  description     String?
+  createdAt       DateTime        @default(now())
+
+  responsableId   String
+  responsable     User            @relation("MinistryLeader", fields: [responsableId], references: [id])
+
+  members         MemberMinistry[]
+}
+
+model MemberMinistry {
+  id          String   @id @default(uuid())
+  memberId    String
+  ministryId  String
+  role        String?
+  member      Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  ministry    Ministry @relation(fields: [ministryId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, ministryId])
+}
+
+model ParcoursAction {
+  id        String   @id @default(uuid())
+  memberId  String
+  stepKey   String
+  completed Boolean  @default(false)
+  date      DateTime?
+  notes     String?
+  member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, stepKey])
+}
